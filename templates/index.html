@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Job Match — Akash Ramesh</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header>
+  <div class="logo">AI</div>
+  <div><h1>AI Job Match</h1>
+  <p>Resume Screener &amp; Job Match Dashboard · Python · Flask · scikit-learn · SQL</p></div>
+  <span class="badge">By Akash Ramesh · 2026 B.Tech AI &amp; DS</span>
+</header>
+
+<main>
+<section class="card">
+  <h2>Check a resume against a job description</h2>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if source %}<p class="source">{{ source }}</p>{% endif %}
+  <form method="post" enctype="multipart/form-data">
+    <label>Job title <input name="title" value="{{ title }}"></label>
+    <label class="upload">Resume PDF (optional — overrides pasted text)
+      <input type="file" name="resume_pdf" accept="application/pdf">
+      <small>Text is extracted in memory with pypdf; the file is never saved.</small>
+    </label>
+    <div class="grid">
+      <label>Resume text <textarea name="resume" rows="9">{{ resume }}</textarea></label>
+      <label>Job description <textarea name="jd" rows="9">{{ jd }}</textarea></label>
+    </div>
+    <button type="submit">Analyse match →</button>
+  </form>
+</section>
+
+{% if result %}
+<section class="card result">
+  <div class="scorebox">
+    {{ result.donut|safe }}
+    <div class="coverage">
+      <div class="coverage-head"><span>Skill coverage</span><b>{{ result.coverage }}%</b></div>
+      <div class="meter"><span style="width:{{ result.coverage }}%"></span></div>
+      <small>{{ result.matched|length }} of {{ result.matched|length + result.missing|length }} JD skills found in resume</small>
+    </div>
+  </div>
+  <div class="result-main">
+    <h2>{{ result.verdict }}</h2>
+    <p class="note">Score = TF-IDF cosine similarity between resume and JD text (scikit-learn). It is a guide for tailoring, not a hiring prediction.</p>
+    <h3>Matched skills</h3>
+    <p>{% for s in result.matched %}<span class="chip ok">{{ s }}</span>{% else %}None found{% endfor %}</p>
+    <h3>Missing / to learn or highlight</h3>
+    <p>{% for s in result.missing %}<span class="chip miss">{{ s }}</span>{% else %}No gaps from the skill list{% endfor %}</p>
+    {% if result.recommendations %}
+    <h3>Skill-gap plan — one honest next step per gap</h3>
+    <ul class="plan">
+      {% for r in result.recommendations %}
+      <li><b>{{ r.skill }}</b><span>{{ r.action }}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Recent checks <small>(saved in SQLite)</small></h2>
+  {% if history %}
+  {{ chart|safe }}
+  <table><tr><th>When</th><th>Role</th><th>Score</th><th>Matched</th><th>Missing</th></tr>
+  {% for h in history %}<tr><td>{{ h.created_at }}</td><td>{{ h.job_title }}</td>
+  <td><b>{{ h.score }}%</b></td><td>{{ h.matched }}</td><td>{{ h.missing }}</td></tr>{% endfor %}
+  </table>
+  <form method="post" action="/clear"><button class="ghost">Clear history</button></form>
+  {% else %}<p class="note">No checks yet — run your first analysis above.</p>{% endif %}
+</section>
+<footer>Built while job-searching: I use it to tailor my own resume for each role instead of sending the same one everywhere.</footer>
+</main></body></html>
